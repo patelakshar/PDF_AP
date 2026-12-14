@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PDF_AP — Unified Engineering PDF Extractor</title>
+  <style>
+    :root {
+      --bg: #0f172a; --panel: #1e293b; --panel-2: #0b1220; --border: #334155;
+      --text: #e2e8f0; --muted: #94a3b8; --accent: #38bdf8; --green: #22c55e;
+      --red: #f87171; --amber: #fbbf24;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+    header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 22px; background: var(--panel-2); border-bottom: 1px solid var(--border); }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; }
+    .brand span.tag { background: #0284c7; color: #fff; font-size: 11px; padding: 3px 8px; border-radius: 999px; }
+    .engines { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; }
+    .badge { padding: 4px 10px; border-radius: 999px; background: #1e293b; border: 1px solid var(--border); display: inline-flex; align-items: center; gap: 6px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .dot.on { background: var(--green); box-shadow: 0 0 8px rgba(34,197,94,0.6); }
+    .dot.off { background: var(--amber); }
+
+    .layout { display: grid; grid-template-columns: 310px 1fr; min-height: calc(100vh - 61px); }
+    @media (max-width: 960px) { .layout { grid-template-columns: 1fr; } }
+    aside { background: var(--panel-2); border-right: 1px solid var(--border); padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+    .card h3 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 4px; }
+    input[type="file"], select, input[type="number"] { width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 13px; }
+    button.primary { width: 100%; margin-top: 12px; padding: 10px 14px; border: 0; border-radius: 8px; background: #0284c7; color: #fff; font-weight: 600; cursor: pointer; font-size: 14px; }
+    button.primary:hover { background: #0369a1; }
+    button.primary:disabled { opacity: 0.6; cursor: wait; }
+
+    .job-list { display: flex; flex-direction: column; gap: 8px; }
+    .job-item { padding: 10px; border-radius: 8px; background: var(--bg); border: 1px solid var(--border); cursor: pointer; }
+    .job-item.active { border-color: var(--accent); background: #0c233a; }
+    .job-title { font-weight: 600; font-size: 13px; word-break: break-all; }
+    .job-meta { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+    main { padding: 18px 22px; overflow: hidden; display: flex; flex-direction: column; gap: 14px; }
+    .summary-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+    .metrics { display: flex; flex-wrap: wrap; gap: 18px; }
+    .metric .lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+    .metric .val { font-size: 18px; font-weight: 700; margin-top: 2px; }
+    .downloads { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn { padding: 7px 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 12px; font-weight: 600; text-decoration: none; cursor: pointer; }
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    .tabs-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .tabs { display: flex; gap: 6px; }
+    .tab { padding: 8px 14px; border-radius: 8px; background: var(--panel); border: 1px solid var(--border); color: var(--muted); cursor: pointer; font-size: 13px; font-weight: 600; }
+    .tab.active { background: #0284c7; border-color: #0284c7; color: #fff; }
+    .page-pills { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .pill { padding: 5px 10px; border-radius: 6px; background: var(--panel); border: 1px solid var(--border); color: var(--text); font-size: 12px; cursor: pointer; }
+    .pill.active { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+
+    .viewer { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; flex: 1; overflow: auto; max-height: calc(100vh - 255px); }
+    table { border-collapse: collapse; width: max-content; min-width: 100%; font-size: 12.5px; }
+    th, td { border: 1px solid #334155; padding: 6px 10px; text-align: left; vertical-align: top; white-space: nowrap; }
+    tr.section-row td { background: #0c233a; color: var(--accent); font-weight: 700; }
+    tr:nth-child(even):not(.section-row) td { background: rgba(15, 23, 42, 0.45); }
+    del.struck { color: var(--red); text-decoration: line-through; font-weight: 600; }
+
+    pre.trace, pre.md { margin: 0; padding: 16px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; line-height: 1.55; white-space: pre-wrap; color: #cbd5e1; }
+    .route-chip { display: inline-block; padding: 3px 9px; border-radius: 6px; background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.35); color: var(--accent); font-size: 12px; font-weight: 600; }
+    .empty { padding: 48px; text-align: center; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      PDF_AP <span class="tag">Best-of-3 Local + PaddleOCR + Chandra</span>
+    </div>
+    <div class="engines" id="enginesBar">Loading engine status...</div>
+  </header>
+
+  <div class="layout">
+    <aside>
+      <div class="card">
+        <h3>Extract New PDF</h3>
+        <form id="uploadForm">
+          <label>PDF File (supports 300–400+ pages)</label>
+          <input type="file" id="pdfInput" accept=".pdf" required />
+          <label>Extraction Profile</label>
+          <select id="profileSelect">
+            <option value="smart">1) Smart Best-of-3 (Recommended)</option>
+            <option value="local">2) Local + Split PaddleOCR Only</option>
+            <option value="vl">3) PaddleOCR-VL-1.8 Only</option>
+            <option value="chandra">4) Chandra VLM Only</option>
+          </select>
+          <label>Parallel Page Workers</label>
+          <input type="number" id="workersInput" value="4" min="1" max="16" />
+          <button type="submit" class="primary" id="submitBtn">Run Extraction</button>
+        </form>
+        <div id="uploadStatus" style="font-size:12px;color:var(--muted);margin-top:8px;"></div>
+      </div>
+
+      <div class="card" style="flex:1;overflow:auto;">
+        <h3>Extracted Documents</h3>
+        <div class="job-list" id="jobList"></div>
+      </div>
+    </aside>
+
+    <main id="mainArea">
+      <div class="empty">Select a document on the left or upload a PDF to preview extracted tables, routes, and logs.</div>
+    </main>
+  </div>
+
+  <script>
+    let activeJob = null;
+    let activePageIdx = 0;
+    let activeTab = 'grid';
+
+    async function loadEngines() {
+      const res = await fetch('/api/engines');
+      const e = await res.json();
+      const items = [
+        ['Local 2D + Strike', e.local2D],
+        ['OpenCV', e.openCv],
+        ['Split PaddleOCR', e.paddleSplit],
+        ['Poppler Batch', e.poppler],
+        ['PaddleVL-1.8', e.paddleVl],
+        ['Chandra VLM', e.chandra]
+      ];
+      document.getElementById('enginesBar').innerHTML = items.map(([name, ok]) =>
+        `<span class="badge"><span class="dot ${ok ? 'on' : 'off'}"></span>${name}</span>`
+      ).join('');
+    }
+
+    async function loadJobs(selectId) {
+      const res = await fetch('/api/jobs');
+      const list = await res.json();
+      const el = document.getElementById('jobList');
+      if (!list.length) {
+        el.innerHTML = '<div style="font-size:12px;color:var(--muted)">No documents yet.</div>';
+        return;
+      }
+      el.innerHTML = list.map(j => `
+        <div class="job-item ${activeJob && activeJob.id === j.id ? 'active' : ''}" onclick="openJob('${j.id}')">
+          <div class="job-title">${esc(j.fileName)}</div>
+          <div class="job-meta">${j.totalPages} page(s) · ${j.totalElapsedMs} ms · ${j.averageWordConservationPercent}%</div>
+        </div>
+      `).join('');
+
+      const targetId = selectId || (activeJob ? activeJob.id : list[0].id);
+      if (targetId && (!activeJob || selectId)) {
+        await openJob(targetId);
+      }
+    }
+
+    async function openJob(id) {
+      const res = await fetch(`/api/jobs/${encodeURIComponent(id)}`);
+      if (!res.ok) return;
+      activeJob = await res.json();
+      activePageIdx = 0;
+      renderMain();
+      loadJobs(); // refresh active highlight
+    }
+
+    function renderMain() {
+      if (!activeJob) return;
+      const r = activeJob.result;
+      const page = r.pages[activePageIdx] || r.pages[0];
+      const main = document.getElementById('mainArea');
+
+      const totalStrikes = r.pages.reduce((s, p) => s + (p.strikeCount || 0), 0);
+
+      main.innerHTML = `
+        <div class="summary-bar">
+          <div class="metrics">
+            <div class="metric"><div class="lbl">Document</div><div class="val" style="font-size:15px">${esc(activeJob.fileName)}</div></div>
+            <div class="metric"><div class="lbl">Pages</div><div class="val">${r.totalPages}</div></div>
+            <div class="metric"><div class="lbl">Elapsed</div><div class="val">${(r.totalElapsedMs / 1000).toFixed(2)}s</div></div>
+            <div class="metric"><div class="lbl">Conservation</div><div class="val" style="color:var(--green)">${r.averageWordConservationPercent}%</div></div>
+            <div class="metric"><div class="lbl">Strikes</div><div class="val" style="color:var(--red)">${totalStrikes}</div></div>
+          </div>
+          <div class="downloads">
+            <a class="btn" href="/api/jobs/${encodeURIComponent(activeJob.id)}/download/xlsx">Download .xlsx</a>
+            <a class="btn" href="/api/jobs/${encodeURIComponent(activeJob.id)}/download/csv">Download .csv</a>
+            <a class="btn" href="/api/jobs/${encodeURIComponent(activeJob.id)}/download/md">Download .md</a>
+            <a class="btn" href="/api/jobs/${encodeURIComponent(activeJob.id)}/download/json">Audit .json</a>
+          </div>
+        </div>
+
+        <div class="tabs-row">
+          <div class="tabs">
+            <button class="tab ${activeTab === 'grid' ? 'active' : ''}" onclick="switchTab('grid')">Table Grid (${page ? page.tableRows.length : 0} rows)</button>
+            <button class="tab ${activeTab === 'trace' ? 'active' : ''}" onclick="switchTab('trace')">Step-by-Step Route Logs</button>
+            <button class="tab ${activeTab === 'md' ? 'active' : ''}" onclick="switchTab('md')">Markdown Output</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            ${page ? `<span class="route-chip">Page ${page.pageNumber}: ${esc(page.routeUsed)} (${page.elapsedMs} ms)</span>` : ''}
+            <div class="page-pills">
+              ${r.pages.map((p, idx) => `<button class="pill ${idx === activePageIdx ? 'active' : ''}" onclick="selectPage(${idx})">P${p.pageNumber}</button>`).join('')}
+            </div>
+          </div>
+        </div>
+
+        <div class="viewer" id="viewerBox"></div>
+      `;
+
+      const box = document.getElementById('viewerBox');
+      if (activeTab === 'grid' && page) {
+        box.innerHTML = renderTableHtml(page.tableRows);
+      } else if (activeTab === 'trace') {
+        const lines = (page && page.diagnostics && page.diagnostics.length)
+          ? page.diagnostics
+          : (activeJob.trace && activeJob.trace.length ? activeJob.trace : ['No step trace recorded for preloaded audit JSON. Re-run extraction to view live step-by-step logs.']);
+        box.innerHTML = `<pre class="trace">${esc(lines.join('\n'))}</pre>`;
+      } else {
+        box.innerHTML = `<pre class="md">${esc(activeJob.markdown || '')}</pre>`;
+      }
+    }
+
+    function renderTableHtml(rows) {
+      if (!rows || !rows.length) return '<div class="empty">No rows extracted on this page.</div>';
+      const maxCols = Math.max(...rows.map(r => r.length));
+      const body = rows.map(row => {
+        const first = (row[0] || '').trim();
+        const isSection = first.startsWith('[') && first.endsWith(']') && row.slice(1).every(c => !c);
+        const cells = Array.from({ length: maxCols }, (_, i) => `<td>${formatCell(row[i] || '')}</td>`).join('');
+        return `<tr class="${isSection ? 'section-row' : ''}">${cells}</tr>`;
+      }).join('');
+      return `<table><tbody>${body}</tbody></table>`;
+    }
+
+    function formatCell(raw) {
+      return esc(raw).replace(/~~(.*?)~~/g, '<del class="struck">$1</del>');
+    }
+
+    function switchTab(t) { activeTab = t; renderMain(); }
+    function selectPage(idx) { activePageIdx = idx; renderMain(); }
+
+    function esc(s) {
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    document.getElementById('uploadForm').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const file = document.getElementById('pdfInput').files[0];
+      if (!file) return;
+      const btn = document.getElementById('submitBtn');
+      const status = document.getElementById('uploadStatus');
+      btn.disabled = true;
+      status.textContent = `Extracting ${file.name}...`;
+
+      try {
+        const fd = new FormData();
+        fd.append('file', file);
+        fd.append('profile', document.getElementById('profileSelect').value);
+        fd.append('workers', document.getElementById('workersInput').value);
+        const res = await fetch('/api/extract', { method: 'POST', body: fd });
+        if (!res.ok) throw new Error(await res.text());
+        const data = await res.json();
+        status.textContent = 'Done!';
+        await loadJobs(data.id);
+      } catch (err) {
+        status.textContent = 'Error: ' + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    loadEngines();
+    loadJobs();
+  </script>
+</body>
+</html>

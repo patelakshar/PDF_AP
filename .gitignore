@@ -1,0 +1,31 @@
+# Build, OS & IDE caches
+bin/
+obj/
+.vs/
+.DS_Store
+**/.DS_Store
+.aspnet/
+**/.aspnet/
+.local/
+**/.local/
+.nuget/
+**/.nuget/
+*.user
+*.suo
+*.cache
+TestResults/
+
+# Extraction run outputs & sample PDFs
+output/
+*.pdf
+*.xlsx
+*.csv
+*.audit.json
+*.zip
+
+# Local secrets & databases
+appsettings.Development.json
+*.env
+*.db
+*.db-shm
+*.db-wal
